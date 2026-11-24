@@ -7,7 +7,7 @@ use std::rc::Rc;
 
 use adw::prelude::*;
 use gtk::{gdk, glib};
-use retifs_map_core::{Kind, Place};
+use vork_map_core::{Kind, Place};
 
 use crate::{bg, kind_name, App};
 

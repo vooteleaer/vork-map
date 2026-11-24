@@ -9,9 +9,9 @@ use std::collections::{HashMap, HashSet};
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
 
-use libretifs::HeardLibrary;
-use retifs_map_core::vector::Style;
-use retifs_map_core::{fold, Found, Kind, Map, Place};
+use libvork::HeardLibrary;
+use vork_map_core::vector::Style;
+use vork_map_core::{fold, Found, Kind, Map, Place};
 use windows::core::{w, HSTRING, PCWSTR, PWSTR};
 use windows::Win32::Foundation::*;
 use windows::Win32::Graphics::Gdi::*;
@@ -24,7 +24,7 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 use crate::canvas;
 use crate::work::{self, Event, Job, Library, Search, WM_EVENTS};
 
-const CLASS: PCWSTR = w!("retifs-map");
+const CLASS: PCWSTR = w!("vork-map");
 const ID_HEARD: i32 = 100;
 const ID_JOIN: i32 = 101;
 const ID_LIBS: i32 = 102;
@@ -53,7 +53,7 @@ struct Ui {
     search: HWND,
     results: HWND,
     canvas: HWND,
-    /// The libraries here, as retifsd lists them, and what was read of each.
+    /// The libraries here, as vorkd lists them, and what was read of each.
     order: Vec<String>,
     read: HashMap<String, Library>,
     loading: bool,
@@ -126,13 +126,13 @@ fn holds(l: &HeardLibrary) -> String {
     let mut out = Vec::new();
     for (t, n) in &l.has {
         let word = match t.as_str() {
-            retifs_map_core::TILESET_TYPE => Some("map".to_string()),
-            retifs_map_core::VECTOR_TILE => Some(format!("{} map tiles", grouped(*n as usize))),
-            retifs_map_core::PLACE_TYPE => Some(format!("{} places", grouped(*n as usize))),
-            retifs_map_core::ADDRESS_TYPE => Some(format!("{} addresses", grouped(*n as usize))),
+            vork_map_core::TILESET_TYPE => Some("map".to_string()),
+            vork_map_core::VECTOR_TILE => Some(format!("{} map tiles", grouped(*n as usize))),
+            vork_map_core::PLACE_TYPE => Some(format!("{} places", grouped(*n as usize))),
+            vork_map_core::ADDRESS_TYPE => Some(format!("{} addresses", grouped(*n as usize))),
             t if t.starts_with("image/") => Some(format!("{n} photos")),
-            t if libretifs::types::is(t, libretifs::types::PERSON) => Some(format!("{n} contacts")),
-            t if libretifs::types::is(t, libretifs::types::EVENT) => Some(format!("{n} events")),
+            t if libvork::types::is(t, libvork::types::PERSON) => Some(format!("{n} contacts")),
+            t if libvork::types::is(t, libvork::types::EVENT) => Some(format!("{n} events")),
             _ => None,
         };
         out.extend(word);
@@ -152,9 +152,9 @@ fn ago(ms: u64) -> String {
 /// Where the app writes what went wrong (a windowed program has no console).
 fn log_line(text: &str) {
     use std::io::Write;
-    let dir = std::path::PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap_or_default()).join("retifs").join("logs");
+    let dir = std::path::PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap_or_default()).join("vork-storage").join("logs");
     let _ = std::fs::create_dir_all(&dir);
-    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(dir.join("retifs-map.log")) {
+    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(dir.join("vork-map.log")) {
         let _ = writeln!(f, "{text}");
     }
 }
@@ -294,7 +294,7 @@ unsafe fn build(hwnd: HWND) {
     let _ = EnableWindow(join, false);
     let libs_title = child(hwnd, WC_STATICW, "Libraries", WINDOW_STYLE(0), WINDOW_EX_STYLE(0), 0);
     let libs = list(hwnd, ID_LIBS, true);
-    let status = child(hwnd, WC_STATICW, "Asking retifs\u{2026}", WINDOW_STYLE(0x80) /* SS_NOPREFIX */, WINDOW_EX_STYLE(0), 0);
+    let status = child(hwnd, WC_STATICW, "Asking vØrk storage\u{2026}", WINDOW_STYLE(0x80) /* SS_NOPREFIX */, WINDOW_EX_STYLE(0), 0);
     let search = child(hwnd, WC_EDITW, "", WS_TABSTOP | WINDOW_STYLE(ES_AUTOHSCROLL as u32), WS_EX_CLIENTEDGE, ID_SEARCH);
     let cue = wide("Search places and addresses");
     SendMessageW(search, EM_SETCUEBANNER, WPARAM(1), LPARAM(cue.as_ptr() as isize));
@@ -498,7 +498,7 @@ unsafe fn set_row(list: HWND, i: usize, first: &str, second: &str, check: Option
 /// Draws the map of the library turned on last that has one, else the
 /// first listed (none: a blank map); says why there's none.
 unsafe fn choose_map(u: &mut Ui) {
-    let tilesets: Vec<retifs_map_core::Tileset> = u.order.iter().filter_map(|ns| u.read.get(ns)).flat_map(|l| l.tilesets.iter().cloned()).collect();
+    let tilesets: Vec<vork_map_core::Tileset> = u.order.iter().filter_map(|ns| u.read.get(ns)).flat_map(|l| l.tilesets.iter().cloned()).collect();
     let prefer = u.map_order.iter().rev().chain(u.order.iter());
     let pick = prefer.filter(|ns| !u.hidden.contains(*ns)).find_map(|ns| tilesets.iter().find(|t| t.ns == *ns && !t.overlay)).cloned();
     let current = canvas::with(|c| c.shown_map()).flatten();
@@ -522,9 +522,9 @@ unsafe fn choose_map(u: &mut Ui) {
         None => {}
     }
     let message = if let Some(e) = &u.load_failed {
-        format!("Can't reach retifs: is retifsd running?\n\n{e}\n\nThe map asks again every few seconds.")
+        format!("Can't reach vØrk storage: is vorkd running?\n\n{e}\n\nThe map asks again every few seconds.")
     } else if u.loaded_once && tilesets.is_empty() {
-        "No map library here yet.\n\nJoin one under Announces, on the left: the map comes from a retifs library, like everything else here.".to_string()
+        "No map library here yet.\n\nJoin one under Announces, on the left: the map comes from a vØrk storage library, like everything else here.".to_string()
     } else if u.loaded_once && pick.is_none() {
         "The map libraries are hidden: tick one on the left to see the map.".to_string()
     } else {
@@ -534,12 +534,12 @@ unsafe fn choose_map(u: &mut Ui) {
 }
 
 /// The first time there's something to show: one's own places, else the
-/// map's area (RETIFS_MAP_VIEW=lat,lon,zoom: where to open instead).
+/// map's area (VORK_MAP_VIEW=lat,lon,zoom: where to open instead).
 unsafe fn fit_first(u: &mut Ui) {
     if u.fitted || !u.loaded_once || canvas::with(|c| c.touched).unwrap_or(true) {
         return;
     }
-    let view: Option<Vec<f64>> = std::env::var("RETIFS_MAP_VIEW").ok().map(|v| v.split(',').filter_map(|n| n.trim().parse().ok()).collect());
+    let view: Option<Vec<f64>> = std::env::var("VORK_MAP_VIEW").ok().map(|v| v.split(',').filter_map(|n| n.trim().parse().ok()).collect());
     if let Some([lat, lon, z]) = view.as_deref() {
         canvas::with(|c| c.center_on(*lat, *lon, *z));
         u.fitted = true;
@@ -605,7 +605,7 @@ unsafe fn fill_heard(u: &mut Ui) {
             let first = if what.is_empty() { name } else { format!("{name} \u{2014} {what}") };
             let state = match (&l.here, l.readable) {
                 (Some(_), _) => "joined",
-                (None, false) => "newer retifs",
+                (None, false) => "newer vØrk storage",
                 (None, true) => "",
             };
             (first, state.to_string())
@@ -647,7 +647,7 @@ unsafe fn update_join(u: &Ui) {
 unsafe fn describe_heard(u: &Ui) {
     let Some(l) = selected_heard(u) else { return };
     let text = if !l.readable {
-        format!("Needs a newer retifs (announce v{}, format {})", l.v, l.fmt)
+        format!("Needs a newer vØrk storage (announce v{}, format {})", l.v, l.fmt)
     } else {
         let node = &l.node[..8.min(l.node.len())];
         let here = l.here.as_ref().map(|ns| format!("\nHere as {ns}")).unwrap_or_default();
@@ -760,7 +760,7 @@ unsafe fn event(u: &mut Ui, e: Event) {
         Event::Libraries(Err(e)) => {
             u.loading = false;
             u.load_failed = Some(e.clone());
-            status(u, "retifs isn't answering");
+            status(u, "vØrk storage isn't answering");
             choose_map(u);
         }
         Event::Library(l) => {
@@ -785,7 +785,7 @@ unsafe fn event(u: &mut Ui, e: Event) {
             summary(u);
         }
         Event::Heard(Ok(list)) => {
-            let (usable, other): (Vec<HeardLibrary>, Vec<HeardLibrary>) = list.into_iter().partition(|l| !l.readable || retifs_map_core::map_uses(l));
+            let (usable, other): (Vec<HeardLibrary>, Vec<HeardLibrary>) = list.into_iter().partition(|l| !l.readable || vork_map_core::map_uses(l));
             u.heard_list = usable;
             u.heard_other = other.len();
             fill_heard(u);
@@ -920,7 +920,7 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
                     let _ = KillTimer(hwnd, T_SEARCH);
                     ui(|u| search_now(u, false));
                 }
-                // Announces keep coming; retifs may have started.
+                // Announces keep coming; vØrk storage may have started.
                 T_POLL => {
                     ui(|u| {
                         if u.load_failed.is_some() {

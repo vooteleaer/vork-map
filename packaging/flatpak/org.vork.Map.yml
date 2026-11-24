@@ -1,33 +1,33 @@
-# org.retifs.Map: the GTK app only. It uses whichever retifsd runs on this computer
-# (the retifs .deb's), through the shared store's socket. Build it with
+# org.vork.Map: the GTK app only. It uses whichever vorkd runs on this computer
+# (the vork-storage .deb's), through the shared store's socket. Build it with
 # build.sh next to this: it stages the sources this names (src/…) beside a
 # copy of this file.
-id: org.retifs.Map
+id: org.vork.Map
 runtime: org.gnome.Platform
 runtime-version: '50'
 sdk: org.gnome.Sdk
 sdk-extensions:
   - org.freedesktop.Sdk.Extension.rust-stable
-command: retifs-map
+command: vork-map
 finish-args:
   - --share=network
   - --share=ipc
   - --socket=wayland
   - --socket=fallback-x11
   - --device=dri
-  # The one store every retifs Flatpak and the host's retifsd share (its
+  # The one store every vØrk storage Flatpak and the host's vorkd share (its
   # socket is there).
-  - --filesystem=xdg-data/retifs:create
+  - --filesystem=xdg-data/vork-storage:create
 build-options:
   append-path: /usr/lib/sdk/rust-stable/bin
   # cargo fetches the crates (local bundles; no vendoring).
   build-args:
     - --share=network
   env:
-    CARGO_HOME: /run/build/retifs-map/cargo
+    CARGO_HOME: /run/build/vork-map/cargo
 modules:
   # libshumate is not in the GNOME runtime; its vector renderer (the maps
-  # retifs keeps are vector tiles) needs protobuf-c.
+  # vØrk storage keeps are vector tiles) needs protobuf-c.
   - name: protobuf-c
     buildsystem: autotools
     config-opts:
@@ -56,28 +56,28 @@ modules:
       - type: archive
         url: https://download.gnome.org/sources/libshumate/1.6/libshumate-1.6.3.tar.xz
         sha256: fd15c91396dcd82fce3021648541aa891e71a6bddeffc03d38597580a7da8ca1
-  - name: retifs-map
+  - name: vork-map
     buildsystem: simple
     sources:
       - type: dir
-        path: src/retifs
-        dest: retifs
+        path: src/vork
+        dest: vork
       - type: dir
-        path: src/retifs-map
-        dest: retifs-map
+        path: src/vork-map
+        dest: vork-map
       # The store set (inside a Flatpak XDG_DATA_HOME is the app's own),
       # then the program.
       - type: script
         dest-filename: wrapper
         commands:
-          - ': "${RETIFS_STORE:=$HOME/.local/share/retifs}"'
-          - export RETIFS_STORE
-          - exec /app/libexec/retifs-map "$@"
+          - ': "${VORK_STORE:=$HOME/.local/share/vork-storage}"'
+          - export VORK_STORE
+          - exec /app/libexec/vork-map "$@"
     build-commands:
-      - cargo build --release --locked --manifest-path retifs-map/Cargo.toml -p retifs-map-gtk
-      - install -Dm755 retifs-map/target/release/retifs-map /app/libexec/retifs-map
-      - install -Dm755 wrapper /app/bin/retifs-map
-      - install -Dm644 retifs-map/packaging/org.retifs.Map.desktop -t /app/share/applications
-      - install -Dm644 retifs-map/packaging/org.retifs.Map.svg -t /app/share/icons/hicolor/scalable/apps
-      - install -Dm644 retifs-map/packaging/flatpak/org.retifs.Map.metainfo.xml -t /app/share/metainfo
-      - install -Dm644 retifs-map/LICENSE -t /app/share/licenses/org.retifs.Map
+      - cargo build --release --locked --manifest-path vork-map/Cargo.toml -p vork-map-gtk
+      - install -Dm755 vork-map/target/release/vork-map /app/libexec/vork-map
+      - install -Dm755 wrapper /app/bin/vork-map
+      - install -Dm644 vork-map/packaging/org.vork.Map.desktop -t /app/share/applications
+      - install -Dm644 vork-map/packaging/org.vork.Map.svg -t /app/share/icons/hicolor/scalable/apps
+      - install -Dm644 vork-map/packaging/flatpak/org.vork.Map.metainfo.xml -t /app/share/metainfo
+      - install -Dm644 vork-map/LICENSE -t /app/share/licenses/org.vork.Map

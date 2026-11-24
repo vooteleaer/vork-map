@@ -1,11 +1,11 @@
 /*
- * retifs Map for Haiku, with the Haiku API: the Linux app's layout (a
+ * vØrk Map for Haiku, with the Haiku API: the Linux app's layout (a
  * sidebar with the maps and layers, a bar with add, search and the
- * announces, the map) over the shared core (retifs_map.h). The map is drawn
+ * announces, the map) over the shared core (vork_map.h). The map is drawn
  * here: each tile's draw list (the map library's own MapLibre style applied
  * by the core) filled and stroked with BShapes into a bitmap off the window
  * thread; labels over the whole view, so they don't collide across tiles.
- * Tiles come from map libraries in retifs only, never from the internet.
+ * Tiles come from map libraries in vØrk storage only, never from the internet.
  */
 
 #include <Application.h>
@@ -47,9 +47,9 @@
 #include <string>
 #include <vector>
 
-#include "retifs_map.h"
+#include "vork_map.h"
 
-static const char* kSignature = "application/x-vnd.retifs-map";
+static const char* kSignature = "application/x-vnd.vork-map";
 
 enum {
 	kLoad = 'load',			// worker: read everything
@@ -281,7 +281,7 @@ TileKey(int z, int x, int y)
 }
 
 
-/*! Reads a draw list (retifs_map.h). */
+/*! Reads a draw list (vork_map.h). */
 class Reader {
 public:
 	Reader(const uint8* data, size_t length)
@@ -588,7 +588,7 @@ KnownJson(const BMessage& known)
 }
 
 
-/*! Waits for a library loaded to change on a thread of its own (retifsd
+/*! Waits for a library loaded to change on a thread of its own (vorkd
 	says the moment one does) and tells the window; ends when the window
 	is gone. `data` is a BMessenger to it, the thread's to delete. */
 static status_t
@@ -2113,11 +2113,11 @@ Holds(const BMessage& has)
 		BString type = pair.GetString("0", "");
 		int64 n = (int64)pair.GetDouble("1", 0);
 		BString word;
-		if (type == "application/x-vnd.retifs.tileset")
+		if (type == "application/x-vnd.vork.tileset")
 			word = "map";
 		else if (type == "application/vnd.mapbox-vector-tile")
 			word << n << " map tiles";
-		else if (type == "application/x-vnd.retifs.place")
+		else if (type == "application/x-vnd.vork.place")
 			word << n << " places";
 		else if (type.StartsWith("image/"))
 			word << n << " photos";
@@ -2268,7 +2268,7 @@ private:
 					<< (int32)l.GetDouble("hops", 0) << " hop(s), "
 					<< Ago(l.GetDouble("heard_ms", 0));
 			} else {
-				detail << "Needs a newer retifs (announce v"
+				detail << "Needs a newer vØrk storage (announce v"
 					<< (int32)l.GetDouble("v", 0) << ", format "
 					<< (int32)l.GetDouble("fmt", 0) << ")";
 			}
@@ -2309,7 +2309,7 @@ private:
 		int32 other = (int32)heard.GetDouble("other", 0);
 		if (more.IsEmpty() && other > 0) {
 			more << other << " more heard that the map doesn't show (other kinds "
-				"of data; the retifs app lists them).";
+				"of data; the vØrk storage app lists them).";
 		}
 		fMore->SetText(more);
 	}

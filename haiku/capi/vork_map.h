@@ -1,5 +1,5 @@
 /*
- * retifs Map's shared core, as C (haiku/capi): JSON in and out, a map's
+ * vØrk Map's shared core, as C (haiku/capi): JSON in and out, a map's
  * tiles as draw lists. Strings are freed with rm_free(), byte buffers with
  * rm_free_bytes(). rm_load() reads the places and maps; the other calls name
  * places by number ("i") and maps by ID. Answers that can fail are objects
@@ -14,8 +14,8 @@
  * parts: u32 count, then per part u32 point count and f32 x, y pairs.
  * Colors are 0xAARRGGBB.
  */
-#ifndef RETIFS_MAP_H
-#define RETIFS_MAP_H
+#ifndef VORK_MAP_H
+#define VORK_MAP_H
 
 #include <stddef.h>
 #include <stdint.h>

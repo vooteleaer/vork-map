@@ -5,10 +5,10 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
-    <!-- retifs itself: this app's connections come from its access service. -->
+    <!-- vØrk storage itself: this app's connections come from its access service. -->
     <queries>
-        <package android:name="org.retifs.desktop" />
-        <package android:name="org.retifs.photos" />
+        <package android:name="org.vork.storage" />
+        <package android:name="org.vork.photos" />
     </queries>
 
     <application

@@ -1,4 +1,4 @@
-package org.retifs.map
+package org.vork.map
 
 import android.Manifest
 import android.annotation.SuppressLint
@@ -265,13 +265,13 @@ fun App(handed: Triple<Double, Double, Double>?, shown: Boolean) {
             pin = lat to lon
         }
     }
-    // Read again the moment a library read changes (retifsd says so), while on screen.
+    // Read again the moment a library read changes (vorkd says so), while on screen.
     LaunchedEffect(shown) {
         var known = "{}"
         while (shown) {
             val answer = JSONObject(core { Core.waitChange(known, 60_000) })
             known = answer.optJSONObject("known")?.toString() ?: "{}"
-            if (!answer.optBoolean("changed") || Retifs.problem != null) continue
+            if (!answer.optBoolean("changed") || VorkStorage.problem != null) continue
             // Reading already: once that's done (it may have begun before the change).
             while (atlas.reading != null) delay(500)
             atlas.load()
@@ -286,11 +286,11 @@ fun App(handed: Triple<Double, Double, Double>?, shown: Boolean) {
     })
 
     ModalNavigationDrawer(drawerState = drawer, drawerContent = {
-        ModalDrawerSheet { Drawer(atlas, announces = { announces = true }, letIn = { letIn.launch(Retifs.letIn()) }) }
+        ModalDrawerSheet { Drawer(atlas, announces = { announces = true }, letIn = { letIn.launch(VorkStorage.letIn()) }) }
     }) {
         Box(Modifier.fillMaxSize()) {
-            if (Retifs.problem != null) {
-                Problem(Retifs.problem!!, letIn = { letIn.launch(Retifs.letIn()) }, retry = { reloads++ })
+            if (VorkStorage.problem != null) {
+                Problem(VorkStorage.problem!!, letIn = { letIn.launch(VorkStorage.letIn()) }, retry = { reloads++ })
                 return@Box
             }
             val maps = atlas.maps()
@@ -437,7 +437,7 @@ fun SavePlace(atlas: Atlas, lat: Double, lon: Double, close: () -> Unit, saved: 
 }
 
 /**
- * Searching the address libraries and the places here (retifs only, no
+ * Searching the address libraries and the places here (vØrk storage only, no
  * internet service), typed straight into the bar on top of the map; what's
  * found shows under it ([SearchResults]) until one is chosen.
  */
@@ -521,7 +521,7 @@ fun SearchResults(atlas: Atlas, s: Searching) {
     }
 }
 
-/** Public map libraries heard on the network; joining is done in retifs. */
+/** Public map libraries heard on the network; joining is done in vØrk storage. */
 @Composable
 fun Announces(close: () -> Unit) {
     val context = LocalContext.current
@@ -544,7 +544,7 @@ fun Announces(close: () -> Unit) {
                 }
             }
         },
-        confirmButton = { Retifs.open(context)?.let { i -> TextButton(onClick = { context.startActivity(i) }) { Text("Join in retifs") } } },
+        confirmButton = { VorkStorage.open(context)?.let { i -> TextButton(onClick = { context.startActivity(i) }) { Text("Join in vØrk storage") } } },
         dismissButton = { TextButton(onClick = close) { Text("Close") } },
     )
 }
@@ -576,32 +576,32 @@ fun Drawer(atlas: Atlas, announces: () -> Unit, letIn: () -> Unit) {
         }
         item {
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
-            Text("Map sees only the libraries retifs let it in to.", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 16.dp))
+            Text("Map sees only the libraries vØrk storage let it in to.", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 16.dp))
             Box(Modifier.padding(16.dp)) { OutlinedButton(onClick = letIn) { Text("Choose libraries…") } }
         }
     }
 }
 
-/** retifs can't be used yet: why, and what to do. */
+/** vØrk storage can't be used yet: why, and what to do. */
 @Composable
-fun Problem(p: Retifs.Problem, letIn: () -> Unit, retry: () -> Unit) {
+fun Problem(p: VorkStorage.Problem, letIn: () -> Unit, retry: () -> Unit) {
     val context = LocalContext.current
     Column(Modifier.fillMaxSize().statusBarsPadding().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         when (p) {
-            Retifs.Problem.NOT_INSTALLED -> {
-                Text("retifs isn't installed", style = MaterialTheme.typography.titleMedium)
-                Text("Map shows the maps and places in your retifs libraries. Install the retifs app (from the retifs-installers library) first.")
+            VorkStorage.Problem.NOT_INSTALLED -> {
+                Text("vØrk storage isn't installed", style = MaterialTheme.typography.titleMedium)
+                Text("Map shows the maps and places in your vØrk storage libraries. Install the vØrk storage app (from the vork-installers library) first.")
             }
-            Retifs.Problem.NOT_LET_IN -> {
-                Text("Let Map use retifs", style = MaterialTheme.typography.titleMedium)
-                Text("retifs asks which of your libraries Map may see, and whether it may add to them (to save places).")
+            VorkStorage.Problem.NOT_LET_IN -> {
+                Text("Let Map use vØrk storage", style = MaterialTheme.typography.titleMedium)
+                Text("vØrk storage asks which of your libraries Map may see, and whether it may add to them (to save places).")
                 Button(onClick = letIn) { Text("Choose libraries…") }
             }
-            Retifs.Problem.NOT_RUNNING -> {
-                Text("retifs isn't running", style = MaterialTheme.typography.titleMedium)
-                Text("Open retifs: it starts once Reticulum is up.")
+            VorkStorage.Problem.NOT_RUNNING -> {
+                Text("vØrk storage isn't running", style = MaterialTheme.typography.titleMedium)
+                Text("Open vØrk storage: it starts once vØrk is up.")
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Retifs.open(context)?.let { i -> OutlinedButton(onClick = { context.startActivity(i) }) { Text("Open retifs") } }
+                    VorkStorage.open(context)?.let { i -> OutlinedButton(onClick = { context.startActivity(i) }) { Text("Open vØrk storage") } }
                     Button(onClick = retry) { Text("Try again") }
                 }
             }

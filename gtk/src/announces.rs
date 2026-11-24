@@ -5,7 +5,7 @@ use std::rc::Rc;
 
 use adw::prelude::*;
 use gtk::glib;
-use libretifs::HeardLibrary;
+use libvork::HeardLibrary;
 
 use crate::{bg, reload, App};
 
@@ -14,12 +14,12 @@ fn holds(l: &HeardLibrary) -> String {
     let mut out = Vec::new();
     for (t, n) in &l.has {
         let word = match t.as_str() {
-            retifs_map_core::TILESET_TYPE => Some("map".to_string()),
-            retifs_map_core::VECTOR_TILE => Some(format!("{n} map tiles")),
-            retifs_map_core::PLACE_TYPE => Some(format!("{n} places")),
+            vork_map_core::TILESET_TYPE => Some("map".to_string()),
+            vork_map_core::VECTOR_TILE => Some(format!("{n} map tiles")),
+            vork_map_core::PLACE_TYPE => Some(format!("{n} places")),
             t if t.starts_with("image/") => Some(format!("{n} photos")),
-            t if libretifs::types::is(t, libretifs::types::PERSON) => Some(format!("{n} contacts")),
-            t if libretifs::types::is(t, libretifs::types::EVENT) => Some(format!("{n} events")),
+            t if libvork::types::is(t, libvork::types::PERSON) => Some(format!("{n} contacts")),
+            t if libvork::types::is(t, libvork::types::EVENT) => Some(format!("{n} events")),
             _ => None,
         };
         out.extend(word);
@@ -62,17 +62,17 @@ pub fn open(me: &Rc<App>) {
             let (me2, list, stack, more) = (me.clone(), list.clone(), stack.clone(), more.clone());
             bg(&me.core, |m| m.heard(), move |r| {
                 let heard = r.unwrap_or_default();
-                let (usable, other): (Vec<HeardLibrary>, Vec<HeardLibrary>) = heard.into_iter().partition(|l| !l.readable || retifs_map_core::map_uses(l));
+                let (usable, other): (Vec<HeardLibrary>, Vec<HeardLibrary>) = heard.into_iter().partition(|l| !l.readable || vork_map_core::map_uses(l));
                 list.remove_all();
                 for l in &usable {
                     let sub = if l.readable {
                         format!("{}\n{} · from <{}…>, {} hop(s), {}", l.about, holds(l), &l.node[..8.min(l.node.len())], l.hops, ago(l.heard_ms))
                     } else {
-                        format!("Needs a newer retifs (announce v{}, format {})", l.v, l.fmt)
+                        format!("Needs a newer vØrk storage (announce v{}, format {})", l.v, l.fmt)
                     };
                     let title = if l.name.is_empty() { "A public library".to_string() } else { l.name.clone() };
                     let row = adw::ActionRow::builder().title(glib::markup_escape_text(&title)).subtitle(glib::markup_escape_text(&sub)).subtitle_lines(3).build();
-                    row.add_prefix(&gtk::Image::from_icon_name(if l.has.iter().any(|(t, _)| t == retifs_map_core::TILESET_TYPE || t == retifs_map_core::VECTOR_TILE) { "map-symbolic" } else { "mark-location-symbolic" }));
+                    row.add_prefix(&gtk::Image::from_icon_name(if l.has.iter().any(|(t, _)| t == vork_map_core::TILESET_TYPE || t == vork_map_core::VECTOR_TILE) { "map-symbolic" } else { "mark-location-symbolic" }));
                     match (&l.here, l.readable) {
                         (Some(ns), _) => row.add_suffix(&gtk::Label::builder().label("Already joined").tooltip_text(format!("Here as {ns}")).css_classes(["dim-label"]).build()),
                         (None, false) => {}

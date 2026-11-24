@@ -1,2 +1,2 @@
-# The JNI library calls Retifs.connect() by name.
--keep class org.retifs.map.Retifs { public static int connect(); }
+# The JNI library calls VorkStorage.connect() by name.
+-keep class org.vork.map.VorkStorage { public static int connect(); }

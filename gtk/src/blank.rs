@@ -17,7 +17,7 @@ mod imp {
 
     #[glib::object_subclass]
     impl ObjectSubclass for Empty {
-        const NAME: &'static str = "RetifsMapEmptySource";
+        const NAME: &'static str = "VorkMapEmptySource";
         type Type = super::Empty;
         type ParentType = shumate::DataSource;
     }
@@ -49,7 +49,7 @@ glib::wrapper! {
 pub const SOURCE: &str = "blank";
 
 /// Nothing but the land colour: places still show, there's just no map under them.
-pub const STYLE: &str = r##"{"version":8,"sources":{"blank":{"type":"vector","tiles":["retifs-blank:{z}/{x}/{y}"]}},"layers":[{"id":"background","type":"background","paint":{"background-color":"#f2efe9"}}]}"##;
+pub const STYLE: &str = r##"{"version":8,"sources":{"blank":{"type":"vector","tiles":["vork-blank:{z}/{x}/{y}"]}},"layers":[{"id":"background","type":"background","paint":{"background-color":"#f2efe9"}}]}"##;
 
 /// A renderer drawing the blank map.
 pub fn renderer() -> Option<shumate::VectorRenderer> {

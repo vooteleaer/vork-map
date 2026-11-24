@@ -4,7 +4,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 
 use gtk::{gdk, gio, glib};
-pub use retifs_map_core::icons::{style_of, GROUPS};
+pub use vork_map_core::icons::{style_of, GROUPS};
 
 thread_local! {
     static CACHE: RefCell<HashMap<&'static str, Option<gdk::Texture>>> = RefCell::new(HashMap::new());
@@ -16,7 +16,7 @@ pub fn texture(name: &'static str, size: i32) -> Option<gdk::Texture> {
         c.borrow_mut()
             .entry(name)
             .or_insert_with(|| {
-                let white = retifs_map_core::icons::white_svg(name)?;
+                let white = vork_map_core::icons::white_svg(name)?;
                 let stream = gio::MemoryInputStream::from_bytes(&glib::Bytes::from_owned(white.into_bytes()));
                 let pb = gtk::gdk_pixbuf::Pixbuf::from_stream_at_scale(&stream, size * 2, size * 2, true, gio::Cancellable::NONE).ok()?;
                 Some(gdk::Texture::for_pixbuf(&pb))

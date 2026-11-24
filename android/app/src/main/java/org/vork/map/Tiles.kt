@@ -1,4 +1,4 @@
-package org.retifs.map
+package org.vork.map
 
 import android.graphics.Bitmap
 import android.graphics.Canvas

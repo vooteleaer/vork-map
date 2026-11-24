@@ -1,4 +1,4 @@
-//! Places on retifs: every record that says where it is (`geo`, or a
+//! Places on vØrk storage: every record that says where it is (`geo`, or a
 //! labelled `geo:<label>` such as a contact's home, ADR-0027), whatever it
 //! is: photos, contacts, events, and anything else. The map owns none of
 //! them; it shows them, and lets the user place a contact or an event whose
@@ -10,7 +10,7 @@ pub mod vector;
 use std::collections::HashMap;
 use std::path::PathBuf;
 
-use libretifs::{types, AttrValue, Client, RecordView, Request, Response};
+use libvork::{types, AttrValue, Client, RecordView, Request, Response};
 use unicode_normalization::{char::is_combining_mark, UnicodeNormalization};
 
 pub const ME: &str = "me";
@@ -19,7 +19,7 @@ const MAX_FIND_WORDS: usize = 8;
 /// Answers an address search gives.
 const FOUND_MAX: usize = 10;
 /// A place saved for its own sake (ADR-0027).
-pub const PLACE_TYPE: &str = "application/x-vnd.retifs.place";
+pub const PLACE_TYPE: &str = "application/x-vnd.vork.place";
 
 /// What a placed record is, for its marker.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -158,7 +158,7 @@ fn places_of(ns: &str, r: &RecordView) -> (Vec<Place>, Vec<Unplaced>) {
 }
 
 /// A map in a library (ADR-0028): its tiles are records of that library.
-pub const TILESET_TYPE: &str = "application/x-vnd.retifs.tileset";
+pub const TILESET_TYPE: &str = "application/x-vnd.vork.tileset";
 /// A map's tiles (ADR-0028).
 pub const VECTOR_TILE: &str = "application/vnd.mapbox-vector-tile";
 
@@ -201,7 +201,7 @@ fn tileset_of(ns: &str, r: &RecordView) -> Tileset {
 
 /// Where the gateway serves libraries (`http://<library>.localhost:<port>`).
 pub fn gateway() -> String {
-    std::env::var("RETIFS_GATEWAY").unwrap_or_else(|_| "localhost:8740".into())
+    std::env::var("VORK_GATEWAY").unwrap_or_else(|_| "localhost:8740".into())
 }
 
 /// A style's relative tile URLs made absolute: the map library on the gateway.
@@ -225,7 +225,7 @@ pub fn absolute_style(style: &str, ns: &str) -> Result<String, String> {
 /// Whether the map shows anything of a heard library: a map, places, an
 /// address library (searched), or records that may carry a place (photos,
 /// contacts, events).
-pub fn map_uses(l: &libretifs::HeardLibrary) -> bool {
+pub fn map_uses(l: &libvork::HeardLibrary) -> bool {
     l.has.iter().any(|(t, _)| t == TILESET_TYPE || t == VECTOR_TILE || t == PLACE_TYPE || t == ADDRESS_TYPE || t.starts_with("image/") || types::is(t, types::PERSON) || types::is(t, types::EVENT))
 }
 
@@ -245,7 +245,7 @@ pub struct Found {
 
 /// An address library's records (osm-addresses.py): a street or a settlement
 /// each, listing its houses; searched by the beginnings of their words.
-pub const ADDRESS_TYPE: &str = "application/x-vnd.retifs.address";
+pub const ADDRESS_TYPE: &str = "application/x-vnd.vork.address";
 
 /// Text as an address search compares it: lower case, no diacritics, words
 /// of letters and digits, in any script (as osm-addresses.py folds it).
@@ -368,8 +368,8 @@ fn address_hits(r: &RecordView, words: &[String], number: Option<&str>) -> Vec<(
 }
 
 
-/// Opens a connection to `retifsd` some other way than its socket (on
-/// Android: from the retifs app's access service), for every Map.
+/// Opens a connection to `vorkd` some other way than its socket (on
+/// Android: from the vØrk storage app's access service), for every Map.
 #[cfg(unix)]
 pub type Connector = Box<dyn Fn() -> Result<std::os::unix::net::UnixStream, String> + Send + Sync>;
 
@@ -382,11 +382,11 @@ pub fn set_connector(connector: Connector) {
     let _ = CONNECTOR.set(connector);
 }
 
-/// The connection to `retifsd`.
+/// The connection to `vorkd`.
 pub struct Map {
     rt: tokio::runtime::Runtime,
     store: PathBuf,
-    /// RETIFS_VIA=<node>: every request to that own node over a Link
+    /// VORK_VIA=<node>: every request to that own node over a Link
     /// (ADR-0019): a thin client, nothing kept here.
     via: Option<String>,
 }
@@ -417,11 +417,11 @@ impl Default for Map {
 impl Map {
     pub fn new() -> Self {
         let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().expect("a tokio runtime");
-        let via = std::env::var("RETIFS_VIA").ok().filter(|v| !v.trim().is_empty());
-        Map { rt, store: libretifs::default_store_dir(), via }
+        let via = std::env::var("VORK_VIA").ok().filter(|v| !v.trim().is_empty());
+        Map { rt, store: libvork::default_store_dir(), via }
     }
 
-    /// A crash or trouble report to retifs (ADR-0036), which keeps it for the
+    /// A crash or trouble report to vØrk storage (ADR-0036), which keeps it for the
     /// user's crash library.
     pub fn crash_report(&self, kind: &str, source: &str, text: &str) -> Result<(), String> {
         let mut c = self.client()?;
@@ -445,7 +445,7 @@ impl Map {
         }
     }
 
-    /// Searches the address libraries joined here (ADR-0027): retifs only,
+    /// Searches the address libraries joined here (ADR-0027): vØrk storage only,
     /// no internet service. Words are matched by their beginnings ("raek
     /// tall"); a word starting with a digit is a house number.
     pub fn find(&self, text: &str, here: &[Place]) -> Result<Vec<Found>, String> {
@@ -541,7 +541,7 @@ impl Map {
         }
         let keys = known.unwrap_or_else(|| {
             let keys: Vec<String> = self
-                .query(c, ns, "type=retifs.index".into())
+                .query(c, ns, "type=vork.index".into())
                 .iter()
                 .flat_map(|r| r.attrs.iter().filter(|(k, _)| k == "keys").flat_map(|(_, v)| match v {
                     AttrValue::List(l) => l.iter().filter_map(|x| if let AttrValue::Str(s) = x { Some(s.clone()) } else { None }).collect(),
@@ -661,12 +661,12 @@ impl Map {
         self.call(&mut c, Request::RecordSet { ns: ns.into(), id: id.into(), attrs: vec![(key.into(), geo)], unset: vec![], data: None }).map(|_| ())
     }
 
-    /// Joins a library from its `retifs:` link, as a layer: its places on the
+    /// Joins a library from its `vork:` link, as a layer: its places on the
     /// map, or, if it's a map library, another map. Lazily: a map library is
     /// big, and only what is looked at is fetched. Its name here.
     pub fn add_layer(&self, link: &str, name: &str) -> Result<String, String> {
-        let parsed = libretifs::link::Link::parse(link.trim()).map_err(|e| e.to_string())?;
-        let name = if name.trim().is_empty() { libretifs::link::suggest_name(parsed.param("name").unwrap_or("layer")) } else { libretifs::link::suggest_name(name.trim()) };
+        let parsed = libvork::link::Link::parse(link.trim()).map_err(|e| e.to_string())?;
+        let name = if name.trim().is_empty() { libvork::link::suggest_name(parsed.param("name").unwrap_or("layer")) } else { libvork::link::suggest_name(name.trim()) };
         let mut c = self.client()?;
         let req = if parsed.kind == "invite" {
             Request::InviteAccept { ns: name.clone(), link: link.trim().into() }
@@ -678,7 +678,7 @@ impl Map {
     }
 
     /// Public libraries heard announced on the network (ADR-0029), newest first.
-    pub fn heard(&self) -> Result<Vec<libretifs::HeardLibrary>, String> {
+    pub fn heard(&self) -> Result<Vec<libvork::HeardLibrary>, String> {
         let mut c = self.client()?;
         match self.call(&mut c, Request::HeardLibraries)? {
             Response::Heard { libraries } => Ok(libraries),
@@ -688,8 +688,8 @@ impl Map {
 
     /// Joins a heard library, lazily (only what's looked at is fetched),
     /// asking the node that announced it first. Its name here.
-    pub fn join_heard(&self, l: &libretifs::HeardLibrary) -> Result<String, String> {
-        let base = libretifs::link::suggest_name(if l.name.trim().is_empty() { "library" } else { &l.name });
+    pub fn join_heard(&self, l: &libvork::HeardLibrary) -> Result<String, String> {
+        let base = libvork::link::suggest_name(if l.name.trim().is_empty() { "library" } else { &l.name });
         let mut c = self.client()?;
         // A name not taken here (another library may already have it).
         let taken = match self.call(&mut c, Request::Namespaces)? {
@@ -727,7 +727,7 @@ impl Map {
 
     /// Leaves a joined library on this device (others keep their copies).
     /// What's known of a library here: its records, peers, how it's held.
-    pub fn info(&self, ns: &str) -> Result<libretifs::NsView, String> {
+    pub fn info(&self, ns: &str) -> Result<libvork::NsView, String> {
         let mut c = self.client()?;
         match self.call(&mut c, Request::NsInfo { ns: ns.into() })? {
             Response::Namespace(v) => Ok(v),
@@ -849,7 +849,7 @@ impl Map {
 
     /// Waits until one of the libraries in `known` (with their change counts)
     /// changes, for at most `timeout`: whether one did, its count in `known`
-    /// brought up to date. retifsd answers the moment a change comes, so a
+    /// brought up to date. vorkd answers the moment a change comes, so a
     /// front end waiting on this (on a thread, with a `Map` of its own)
     /// shows new places at once instead of asking every few seconds.
     pub fn wait_change(&self, known: &mut HashMap<String, u64>, timeout: std::time::Duration) -> bool {
@@ -858,7 +858,7 @@ impl Map {
             std::thread::sleep(timeout.min(std::time::Duration::from_secs(5)));
             return false;
         }
-        match self.rt.block_on(libretifs::watch_any(watches, timeout)) {
+        match self.rt.block_on(libvork::watch_any(watches, timeout)) {
             Ok(Some((ns, count))) => {
                 known.insert(ns, count);
                 // Changes come in bursts (a sync merging many): a second
@@ -869,7 +869,7 @@ impl Map {
                 true
             }
             Ok(None) => false,
-            // retifsd away (restarting): not at once again.
+            // vorkd away (restarting): not at once again.
             Err(_) => {
                 std::thread::sleep(std::time::Duration::from_secs(5));
                 false

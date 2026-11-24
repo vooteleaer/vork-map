@@ -14,9 +14,9 @@ use std::sync::atomic::{AtomicIsize, Ordering};
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::{Condvar, Mutex, OnceLock};
 
-use libretifs::HeardLibrary;
-use retifs_map_core::vector::Style;
-use retifs_map_core::{Found, Map, Place, Tileset};
+use libvork::HeardLibrary;
+use vork_map_core::vector::Style;
+use vork_map_core::{Found, Map, Place, Tileset};
 use windows::Win32::Foundation::*;
 use windows::Win32::Graphics::Imaging::*;
 use windows::Win32::System::Com::*;
@@ -185,7 +185,7 @@ fn load(m: &Map) {
     send(Event::LoadDone);
 }
 
-/// Reads again when a library read changes: retifsd says so the moment it
+/// Reads again when a library read changes: vorkd says so the moment it
 /// does (`Map::wait_change`), waited for on a `Map` of its own so no job
 /// is held up meanwhile.
 fn watcher() {

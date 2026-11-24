@@ -11,8 +11,8 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use std::time::Instant;
 
-use retifs_map_core::vector::Style;
-use retifs_map_core::{icons, Kind, Place, Tileset};
+use vork_map_core::vector::Style;
+use vork_map_core::{icons, Kind, Place, Tileset};
 use windows::core::{w, HSTRING, PCWSTR};
 use windows::Foundation::Numerics::Matrix3x2;
 use windows::Win32::Foundation::*;
@@ -29,7 +29,7 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 use crate::tiles::{self, factories, Art, Paint, SIZE};
 use crate::work::{self, Image, Job};
 
-pub const CLASS: PCWSTR = w!("retifs-map-canvas");
+pub const CLASS: PCWSTR = w!("vork-map-canvas");
 /// The view moved or zoomed: to the window, which asks for places there.
 pub const WM_VIEW: u32 = WM_APP + 2;
 const MIN_ZOOM: f64 = 2.0;
@@ -219,7 +219,7 @@ pub struct Canvas {
     drag: Option<Drag>,
     /// The user moved the map: it isn't fitted to the data any more.
     pub touched: bool,
-    /// Said over the map: why there's nothing (retifsd not running, no map).
+    /// Said over the map: why there's nothing (vorkd not running, no map).
     message: String,
 }
 

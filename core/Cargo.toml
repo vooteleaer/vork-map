@@ -1,13 +1,13 @@
 [package]
-name = "retifs-map-core"
-description = "Places on retifs: every record with a geo (ADR-0027), whatever it is, through libretifs"
+name = "vork-map-core"
+description = "Places on vØrk storage: every record with a geo (ADR-0027), whatever it is, through libvork"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 publish.workspace = true
 
 [dependencies]
-libretifs = { path = "../../retifs/crates/libretifs" }
+libvork = { path = "../../vork/crates/libvork" }
 tokio = { version = "1", features = ["rt"] }
 serde_json = "1"
 # Address search folds text as the importer does (NFKD, no marks).

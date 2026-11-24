@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>org.vork.Map</id>
+  <name>Map</name>
+  <summary>Places, photos, contacts and events from your libraries, on maps kept in vØrk storage</summary>
+  <metadata_license>MIT</metadata_license>
+  <project_license>MIT</project_license>
+  <description>
+    <p>Places, photos, contacts and events from your vØrk storage libraries, on maps that are themselves kept in vØrk storage (no map service on the internet). It uses the vØrk storage daemon of this computer (the vork-storage .deb),
+    whose store all vØrk storage apps share. A prototype.</p>
+  </description>
+  <launchable type="desktop-id">org.vork.Map.desktop</launchable>
+  <url type="homepage">https://github.com/vooteleaer/vork-map</url>
+  <content_rating type="oars-1.1"/>
+</component>

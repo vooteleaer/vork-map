@@ -7,8 +7,8 @@
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::{Arc, Condvar, Mutex, OnceLock};
 
-use retifs_map_core::vector::{self, Draw, Style};
-use retifs_map_core::{Map, Tileset};
+use vork_map_core::vector::{self, Draw, Style};
+use vork_map_core::{Map, Tileset};
 use windows::core::{w, HSTRING};
 use windows::Win32::Graphics::Direct2D::Common::*;
 use windows::Win32::Graphics::Direct2D::*;

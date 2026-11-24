@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
 """OpenStreetMap addresses as address records: a gazetteer searched in
-retifs, with no internet service (ADR-0027).
+vØrk storage, with no internet service (ADR-0027).
 
 Reads `osmium export -f geojsonseq` output on stdin and writes one record per
-line as JSON, for `retifs-map-import places`. Not a record per house (Estonia
+line as JSON, for `vork-map-import places`. Not a record per house (Estonia
 alone has 1.6 million): one per street, and one per settlement, each listing
 its houses with where they are. Big ones are split into parts.
 
     osmium tags-filter in.osm.pbf nwr/addr:housenumber nwr/addr:housename -o addr.osm.pbf
     osmium export addr.osm.pbf -f geojsonseq -a type,id | osm-addresses.py > addresses.jsonl
-    retifs-map-import places addresses.jsonl --ns NS --type application/x-vnd.retifs.address
+    vork-map-import places addresses.jsonl --ns NS --type application/x-vnd.vork.address
 
 A record:
-    type    application/x-vnd.retifs.address
+    type    application/x-vnd.vork.address
     kind    "street" | "settlement"
     name    "Raekoja plats" | "Vaida küla"
     in      the settlement a street is in ("Tallinn")
@@ -30,7 +30,7 @@ import sys
 import unicodedata
 from collections import defaultdict
 
-ADDRESS_TYPE = "application/x-vnd.retifs.address"
+ADDRESS_TYPE = "application/x-vnd.vork.address"
 # Houses per record: a record stays small (a few KB), and is fetched alone.
 PART = 300
 # Beginnings from this many letters (and every whole word).

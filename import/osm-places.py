@@ -2,20 +2,20 @@
 """OpenStreetMap points of interest as place records (ADR-0027, ADR-0028).
 
 Reads `osmium export -f geojsonseq` output on stdin and writes one record per
-line as JSON, for `retifs-map-import places`. Areas become a point at the
+line as JSON, for `vork-map-import places`. Areas become a point at the
 middle of their outline. Each place gets a `minzoom`: from which zoom a map
 shows it, by how much it matters (as OpenStreetMap's own map does).
 
     osmium tags-filter in.osm.pbf nwr/amenity nwr/shop ... -o poi.osm.pbf
     osmium export poi.osm.pbf -f geojsonseq -a type,id | osm-places.py > places.jsonl
-    retifs-map-import places places.jsonl --ns NS --index cell,type,find
+    vork-map-import places places.jsonl --ns NS --index cell,type,find
 """
 import json
 import math
 import sys
 import unicodedata
 
-PLACE_TYPE = "application/x-vnd.retifs.place"
+PLACE_TYPE = "application/x-vnd.vork.place"
 # The tag that says what a place is, in order of preference.
 CLASSES = ["amenity", "shop", "tourism", "leisure", "historic", "healthcare", "office", "craft", "natural", "man_made", "sport"]
 # Natural features worth a place; the rest of `natural` (wood, water) is map.

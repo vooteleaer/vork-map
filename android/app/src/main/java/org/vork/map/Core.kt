@@ -1,4 +1,4 @@
-package org.retifs.map
+package org.vork.map
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -10,11 +10,11 @@ import kotlinx.coroutines.withContext
  */
 object Core {
     init {
-        System.loadLibrary("retifs_map_android")
+        System.loadLibrary("vork_map_android")
     }
 
-    /** `retifs`: the class whose static `connect()` gives connections. */
-    external fun init(retifs: Class<*>)
+    /** `storage`: the class whose static `connect()` gives connections. */
+    external fun init(storage: Class<*>)
     /** `{"libraries", "lazy"}` or `{"error"}`; forgets what was read before. */
     external fun libraries(): String
     /** One library: `{"ns", "tilesets", "places", "unplaced", "by_cell", "records", "peers", "writable", "address"}`. */
@@ -44,7 +44,7 @@ object Core {
     external fun waitChange(knownJson: String, timeoutMs: Int): String
     /** Where the core writes its own panics (a folder, and the header each report starts with). */
     external fun crashDir(dir: String, header: String)
-    /** A crash or trouble report to retifs (`kind`, from `source`): true once it took it. */
+    /** A crash or trouble report to vØrk storage (`kind`, from `source`): true once it took it. */
     external fun crashReport(kind: String, source: String, text: String): Boolean
 }
 

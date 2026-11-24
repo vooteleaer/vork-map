@@ -1,7 +1,7 @@
 {
   "version": 8,
-  "name": "retifs light",
-  "metadata": { "retifs:note": "A plain style for OpenMapTiles-schema vector tiles (tilemaker's openmaptiles config). Tile URLs are relative to the map library: the app makes them absolute." },
+  "name": "vØrk light",
+  "metadata": { "vork:note": "A plain style for OpenMapTiles-schema vector tiles (tilemaker's openmaptiles config). Tile URLs are relative to the map library: the app makes them absolute." },
   "sources": {
     "openmaptiles": { "type": "vector", "tiles": ["/tiles/{z}/{x}/{y}.pbf"], "minzoom": 0, "maxzoom": 14 }
   },

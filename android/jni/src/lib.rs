@@ -1,10 +1,10 @@
-//! retifs Map for Android: the map's C API (`haiku/capi`, the same calls as
-//! the Haiku app) to Kotlin through JNI (`org.retifs.map.Core`): JSON
+//! vØrk Map for Android: the map's C API (`haiku/capi`, the same calls as
+//! the Haiku app) to Kotlin through JNI (`org.vork.map.Core`): JSON
 //! strings, tiles as draw lists (`vector::encode`), images as bytes.
 //!
-//! retifsd's socket is in the retifs app's files, out of this app's reach:
-//! every connection comes from the retifs app's access service, asked
-//! through `org.retifs.map.Retifs.connect()` (a descriptor, or -1).
+//! vorkd's socket is in the vØrk storage app's files, out of this app's reach:
+//! every connection comes from the vØrk storage app's access service, asked
+//! through `org.vork.map.VorkStorage.connect()` (a descriptor, or -1).
 
 use std::ffi::{c_char, CStr, CString};
 use std::os::fd::FromRawFd;
@@ -13,7 +13,7 @@ use std::sync::OnceLock;
 use jni::objects::{GlobalRef, JByteArray, JClass, JString};
 use jni::sys::{jboolean, jbyteArray, jdouble, jint, jstring, JNI_TRUE};
 use jni::{JNIEnv, JavaVM};
-use retifs_map as capi;
+use vork_map as capi;
 
 static VM: OnceLock<(JavaVM, GlobalRef)> = OnceLock::new();
 
@@ -24,7 +24,7 @@ fn connect() -> Result<std::os::unix::net::UnixStream, String> {
     let class: &JClass = class.as_obj().into();
     let fd = env.call_static_method(class, "connect", "()I", &[]).and_then(|v| v.i()).map_err(|e| e.to_string())?;
     if fd < 0 {
-        return Err("retifs hasn't let this app in, or isn't running".into());
+        return Err("vØrk storage hasn't let this app in, or isn't running".into());
     }
     // SAFETY: the descriptor was detached from its ParcelFileDescriptor for us.
     Ok(unsafe { std::os::unix::net::UnixStream::from_raw_fd(fd) })
@@ -57,26 +57,26 @@ fn bytes(env: &mut JNIEnv, p: *mut u8, len: usize) -> jbyteArray {
 
 /// Called once: the class whose static `connect()` gives connections.
 #[no_mangle]
-pub extern "system" fn Java_org_retifs_map_Core_init<'l>(env: JNIEnv<'l>, _: JClass<'l>, retifs: JClass<'l>) {
+pub extern "system" fn Java_org_vork_map_Core_init<'l>(env: JNIEnv<'l>, _: JClass<'l>, storage: JClass<'l>) {
     if VM.get().is_some() {
         return;
     }
-    if let (Ok(vm), Ok(class)) = (env.get_java_vm(), env.new_global_ref(retifs)) {
+    if let (Ok(vm), Ok(class)) = (env.get_java_vm(), env.new_global_ref(storage)) {
         let _ = VM.set((vm, class));
-        retifs_map_core::set_connector(Box::new(connect));
+        vork_map_core::set_connector(Box::new(connect));
     }
 }
 
 /// `{"libraries", "lazy"}` or `{"error"}`; forgets what was read before.
 #[no_mangle]
-pub extern "system" fn Java_org_retifs_map_Core_libraries<'l>(mut env: JNIEnv<'l>, _: JClass<'l>) -> jstring {
+pub extern "system" fn Java_org_vork_map_Core_libraries<'l>(mut env: JNIEnv<'l>, _: JClass<'l>) -> jstring {
     let r = capi::rm_libraries();
     out(&mut env, r)
 }
 
 /// One library read (`rm_library`): its maps, places and what it is.
 #[no_mangle]
-pub extern "system" fn Java_org_retifs_map_Core_library<'l>(mut env: JNIEnv<'l>, _: JClass<'l>, ns: JString<'l>, lazy: jboolean) -> jstring {
+pub extern "system" fn Java_org_vork_map_Core_library<'l>(mut env: JNIEnv<'l>, _: JClass<'l>, ns: JString<'l>, lazy: jboolean) -> jstring {
     let ns = arg(&mut env, &ns);
     let r = unsafe { capi::rm_library(ns.as_ptr(), (lazy == JNI_TRUE) as i32) };
     out(&mut env, r)
@@ -84,7 +84,7 @@ pub extern "system" fn Java_org_retifs_map_Core_library<'l>(mut env: JNIEnv<'l>,
 
 /// A lazily held library's places around a view: `[{place…}]`.
 #[no_mangle]
-pub extern "system" fn Java_org_retifs_map_Core_placesIn<'l>(mut env: JNIEnv<'l>, _: JClass<'l>, ns: JString<'l>, west: jdouble, south: jdouble, east: jdouble, north: jdouble, zoom: jint) -> jstring {
+pub extern "system" fn Java_org_vork_map_Core_placesIn<'l>(mut env: JNIEnv<'l>, _: JClass<'l>, ns: JString<'l>, west: jdouble, south: jdouble, east: jdouble, north: jdouble, zoom: jint) -> jstring {
     let ns = arg(&mut env, &ns);
     let r = unsafe { capi::rm_places_in(ns.as_ptr(), west, south, east, north, zoom) };
     out(&mut env, r)
@@ -92,7 +92,7 @@ pub extern "system" fn Java_org_retifs_map_Core_placesIn<'l>(mut env: JNIEnv<'l>
 
 /// A map's style read: `{"background"}` or `{"error"}`.
 #[no_mangle]
-pub extern "system" fn Java_org_retifs_map_Core_style<'l>(mut env: JNIEnv<'l>, _: JClass<'l>, tileset: JString<'l>) -> jstring {
+pub extern "system" fn Java_org_vork_map_Core_style<'l>(mut env: JNIEnv<'l>, _: JClass<'l>, tileset: JString<'l>) -> jstring {
     let t = arg(&mut env, &tileset);
     let r = unsafe { capi::rm_style(t.as_ptr()) };
     out(&mut env, r)
@@ -101,7 +101,7 @@ pub extern "system" fn Java_org_retifs_map_Core_style<'l>(mut env: JNIEnv<'l>, _
 /// A tile's draw list; null where the map has none, empty when it couldn't
 /// be read now (ask again later).
 #[no_mangle]
-pub extern "system" fn Java_org_retifs_map_Core_tile<'l>(mut env: JNIEnv<'l>, _: JClass<'l>, tileset: JString<'l>, z: jint, x: jint, y: jint) -> jbyteArray {
+pub extern "system" fn Java_org_vork_map_Core_tile<'l>(mut env: JNIEnv<'l>, _: JClass<'l>, tileset: JString<'l>, z: jint, x: jint, y: jint) -> jbyteArray {
     let t = arg(&mut env, &tileset);
     let mut len = 0usize;
     let p = unsafe { capi::rm_tile(t.as_ptr(), z, x, y, &mut len) };
@@ -113,7 +113,7 @@ pub extern "system" fn Java_org_retifs_map_Core_tile<'l>(mut env: JNIEnv<'l>, _:
 
 /// Place `i`'s thumbnail (a photo), or null.
 #[no_mangle]
-pub extern "system" fn Java_org_retifs_map_Core_thumb<'l>(mut env: JNIEnv<'l>, _: JClass<'l>, i: jint) -> jbyteArray {
+pub extern "system" fn Java_org_vork_map_Core_thumb<'l>(mut env: JNIEnv<'l>, _: JClass<'l>, i: jint) -> jbyteArray {
     let mut len = 0usize;
     let p = unsafe { capi::rm_thumb(i, &mut len) };
     bytes(&mut env, p, len)
@@ -121,7 +121,7 @@ pub extern "system" fn Java_org_retifs_map_Core_thumb<'l>(mut env: JNIEnv<'l>, _
 
 /// Place `i`'s larger preview (a photo), or null.
 #[no_mangle]
-pub extern "system" fn Java_org_retifs_map_Core_preview<'l>(mut env: JNIEnv<'l>, _: JClass<'l>, i: jint) -> jbyteArray {
+pub extern "system" fn Java_org_vork_map_Core_preview<'l>(mut env: JNIEnv<'l>, _: JClass<'l>, i: jint) -> jbyteArray {
     let mut len = 0usize;
     let p = unsafe { capi::rm_preview(i, &mut len) };
     bytes(&mut env, p, len)
@@ -129,7 +129,7 @@ pub extern "system" fn Java_org_retifs_map_Core_preview<'l>(mut env: JNIEnv<'l>,
 
 /// A category's icon, `size` pixels square, white on transparent (RGBA), or null.
 #[no_mangle]
-pub extern "system" fn Java_org_retifs_map_Core_icon<'l>(mut env: JNIEnv<'l>, _: JClass<'l>, category: JString<'l>, size: jint) -> jbyteArray {
+pub extern "system" fn Java_org_vork_map_Core_icon<'l>(mut env: JNIEnv<'l>, _: JClass<'l>, category: JString<'l>, size: jint) -> jbyteArray {
     let c = arg(&mut env, &category);
     let mut color = 0u32;
     let p = unsafe { capi::rm_icon(c.as_ptr(), size, &mut color) };
@@ -139,7 +139,7 @@ pub extern "system" fn Java_org_retifs_map_Core_icon<'l>(mut env: JNIEnv<'l>, _:
 
 /// A category's circle colour (0xRRGGBB).
 #[no_mangle]
-pub extern "system" fn Java_org_retifs_map_Core_iconColor<'l>(mut env: JNIEnv<'l>, _: JClass<'l>, category: JString<'l>) -> jint {
+pub extern "system" fn Java_org_vork_map_Core_iconColor<'l>(mut env: JNIEnv<'l>, _: JClass<'l>, category: JString<'l>) -> jint {
     let c = arg(&mut env, &category);
     let mut color = 0u32;
     let p = unsafe { capi::rm_icon(c.as_ptr(), 4, &mut color) };
@@ -149,7 +149,7 @@ pub extern "system" fn Java_org_retifs_map_Core_iconColor<'l>(mut env: JNIEnv<'l
 
 /// A record's attributes for its bubble: `[[key, value]]`.
 #[no_mangle]
-pub extern "system" fn Java_org_retifs_map_Core_details<'l>(mut env: JNIEnv<'l>, _: JClass<'l>, ns: JString<'l>, id: JString<'l>) -> jstring {
+pub extern "system" fn Java_org_vork_map_Core_details<'l>(mut env: JNIEnv<'l>, _: JClass<'l>, ns: JString<'l>, id: JString<'l>) -> jstring {
     let (ns, id) = (arg(&mut env, &ns), arg(&mut env, &id));
     let r = unsafe { capi::rm_details(ns.as_ptr(), id.as_ptr()) };
     out(&mut env, r)
@@ -157,7 +157,7 @@ pub extern "system" fn Java_org_retifs_map_Core_details<'l>(mut env: JNIEnv<'l>,
 
 /// An address search: `[{"name", "lat", "lon", "zoom", "place"}]` or `{"error"}`.
 #[no_mangle]
-pub extern "system" fn Java_org_retifs_map_Core_find<'l>(mut env: JNIEnv<'l>, _: JClass<'l>, text: JString<'l>) -> jstring {
+pub extern "system" fn Java_org_vork_map_Core_find<'l>(mut env: JNIEnv<'l>, _: JClass<'l>, text: JString<'l>) -> jstring {
     let t = arg(&mut env, &text);
     let r = unsafe { capi::rm_find(t.as_ptr()) };
     out(&mut env, r)
@@ -165,7 +165,7 @@ pub extern "system" fn Java_org_retifs_map_Core_find<'l>(mut env: JNIEnv<'l>, _:
 
 /// A new place in `ns`: `{"id"}` or `{"error"}`.
 #[no_mangle]
-pub extern "system" fn Java_org_retifs_map_Core_savePlace<'l>(mut env: JNIEnv<'l>, _: JClass<'l>, ns: JString<'l>, name: JString<'l>, lat: jdouble, lon: jdouble, address: JString<'l>) -> jstring {
+pub extern "system" fn Java_org_vork_map_Core_savePlace<'l>(mut env: JNIEnv<'l>, _: JClass<'l>, ns: JString<'l>, name: JString<'l>, lat: jdouble, lon: jdouble, address: JString<'l>) -> jstring {
     let (ns, name, address) = (arg(&mut env, &ns), arg(&mut env, &name), arg(&mut env, &address));
     let r = unsafe { capi::rm_save_place(ns.as_ptr(), name.as_ptr(), lat, lon, address.as_ptr()) };
     out(&mut env, r)
@@ -173,7 +173,7 @@ pub extern "system" fn Java_org_retifs_map_Core_savePlace<'l>(mut env: JNIEnv<'l
 
 /// Places a record (`key`: `geo`, `geo:home`): `{}` or `{"error"}`.
 #[no_mangle]
-pub extern "system" fn Java_org_retifs_map_Core_place<'l>(mut env: JNIEnv<'l>, _: JClass<'l>, ns: JString<'l>, id: JString<'l>, key: JString<'l>, lat: jdouble, lon: jdouble) -> jstring {
+pub extern "system" fn Java_org_vork_map_Core_place<'l>(mut env: JNIEnv<'l>, _: JClass<'l>, ns: JString<'l>, id: JString<'l>, key: JString<'l>, lat: jdouble, lon: jdouble) -> jstring {
     let (ns, id, key) = (arg(&mut env, &ns), arg(&mut env, &id), arg(&mut env, &key));
     let r = unsafe { capi::rm_place(ns.as_ptr(), id.as_ptr(), key.as_ptr(), lat, lon) };
     out(&mut env, r)
@@ -181,14 +181,14 @@ pub extern "system" fn Java_org_retifs_map_Core_place<'l>(mut env: JNIEnv<'l>, _
 
 /// Public libraries heard that the map can use: `{"usable": […], "other"}`.
 #[no_mangle]
-pub extern "system" fn Java_org_retifs_map_Core_heard<'l>(mut env: JNIEnv<'l>, _: JClass<'l>) -> jstring {
+pub extern "system" fn Java_org_vork_map_Core_heard<'l>(mut env: JNIEnv<'l>, _: JClass<'l>) -> jstring {
     let r = capi::rm_heard();
     out(&mut env, r)
 }
 
 /// `{ns: change count}` of the libraries read.
 #[no_mangle]
-pub extern "system" fn Java_org_retifs_map_Core_changeCounts<'l>(mut env: JNIEnv<'l>, _: JClass<'l>) -> jstring {
+pub extern "system" fn Java_org_vork_map_Core_changeCounts<'l>(mut env: JNIEnv<'l>, _: JClass<'l>) -> jstring {
     let r = capi::rm_change_counts();
     out(&mut env, r)
 }
@@ -197,16 +197,16 @@ pub extern "system" fn Java_org_retifs_map_Core_changeCounts<'l>(mut env: JNIEnv
 /// "known"}`, "known" what to pass next time (`{}` the first). Blocks: on
 /// a thread of its own, which has a Map of its own.
 #[no_mangle]
-pub extern "system" fn Java_org_retifs_map_Core_waitChange<'l>(mut env: JNIEnv<'l>, _: JClass<'l>, known: JString<'l>, timeout_ms: jint) -> jstring {
+pub extern "system" fn Java_org_vork_map_Core_waitChange<'l>(mut env: JNIEnv<'l>, _: JClass<'l>, known: JString<'l>, timeout_ms: jint) -> jstring {
     let k = arg(&mut env, &known);
     let r = unsafe { capi::rm_wait_change(k.as_ptr(), timeout_ms) };
     out(&mut env, r)
 }
 
-/// Where the core's own panics are written (retifs ADR-0036): `dir`, each
-/// report starting with `header`; the app sends them to retifs at its next start.
+/// Where the core's own panics are written (vØrk storage ADR-0036): `dir`, each
+/// report starting with `header`; the app sends them to vØrk storage at its next start.
 #[no_mangle]
-pub extern "system" fn Java_org_retifs_map_Core_crashDir<'l>(mut env: JNIEnv<'l>, _: JClass<'l>, dir: JString<'l>, header: JString<'l>) {
+pub extern "system" fn Java_org_vork_map_Core_crashDir<'l>(mut env: JNIEnv<'l>, _: JClass<'l>, dir: JString<'l>, header: JString<'l>) {
     let (dir, header) = (text(&mut env, &dir), text(&mut env, &header));
     let previous = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
@@ -221,11 +221,11 @@ pub extern "system" fn Java_org_retifs_map_Core_crashDir<'l>(mut env: JNIEnv<'l>
     }));
 }
 
-/// A crash or trouble report to retifs (retifs ADR-0036): whether it took it.
+/// A crash or trouble report to vØrk storage (vØrk storage ADR-0036): whether it took it.
 #[no_mangle]
-pub extern "system" fn Java_org_retifs_map_Core_crashReport<'l>(mut env: JNIEnv<'l>, _: JClass<'l>, kind: JString<'l>, source: JString<'l>, report: JString<'l>) -> jboolean {
+pub extern "system" fn Java_org_vork_map_Core_crashReport<'l>(mut env: JNIEnv<'l>, _: JClass<'l>, kind: JString<'l>, source: JString<'l>, report: JString<'l>) -> jboolean {
     let (kind, source, report) = (text(&mut env, &kind), text(&mut env, &source), text(&mut env, &report));
-    (retifs_map_core::Map::new().crash_report(&kind, &source, &report).is_ok()) as jboolean
+    (vork_map_core::Map::new().crash_report(&kind, &source, &report).is_ok()) as jboolean
 }
 
 fn text(env: &mut JNIEnv, s: &JString) -> String {

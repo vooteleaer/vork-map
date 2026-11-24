@@ -1,4 +1,4 @@
-//! retifs Map for Haiku: the shared core to C (and so to the BeAPI front
+//! vØrk Map for Haiku: the shared core to C (and so to the BeAPI front
 //! end), JSON in and out, a map's tiles as draw lists (bytes). The same calls
 //! as the GTK front end makes; the tiles are drawn by the app itself from
 //! the map library's style (`vector`), where GTK hands them to libshumate.
@@ -36,8 +36,8 @@ mod tests {
     }
 }
 
-use retifs_map_core::vector::{self, Style};
-use retifs_map_core::{Kind, Map, Place, Tileset};
+use vork_map_core::vector::{self, Style};
+use vork_map_core::{Kind, Map, Place, Tileset};
 use serde_json::{Value, json};
 
 /// Raw tiles kept for zooms past a map's deepest (each drawn from its
@@ -361,12 +361,12 @@ pub unsafe extern "C" fn rm_preview(i: c_int, len: *mut usize) -> *mut u8 {
 pub unsafe extern "C" fn rm_icon(category: *const c_char, size: c_int, color: *mut u32) -> *mut u8 {
     use resvg::{tiny_skia, usvg};
     let category = unsafe { arg(category) };
-    let (name, group) = retifs_map_core::icons::style_of(&category);
+    let (name, group) = vork_map_core::icons::style_of(&category);
     if !color.is_null() {
-        unsafe { *color = retifs_map_core::icons::group_rgb(group) };
+        unsafe { *color = vork_map_core::icons::group_rgb(group) };
     }
     let size = size.clamp(4, 256) as u32;
-    let Some(svg) = retifs_map_core::icons::white_svg(name) else { return std::ptr::null_mut() };
+    let Some(svg) = vork_map_core::icons::white_svg(name) else { return std::ptr::null_mut() };
     let Ok(tree) = usvg::Tree::from_str(&svg, &usvg::Options::default()) else { return std::ptr::null_mut() };
     let Some(mut pixmap) = tiny_skia::Pixmap::new(size, size) else { return std::ptr::null_mut() };
     let t = tree.size();
@@ -425,7 +425,7 @@ pub unsafe extern "C" fn rm_place(ns: *const c_char, id: *const c_char, key: *co
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_heard() -> *mut c_char {
     done(map().heard().map(|list| {
-        let (usable, other): (Vec<_>, Vec<_>) = list.into_iter().partition(|l| !l.readable || retifs_map_core::map_uses(l));
+        let (usable, other): (Vec<_>, Vec<_>) = list.into_iter().partition(|l| !l.readable || vork_map_core::map_uses(l));
         json!({
             "usable": usable.iter().map(|l| json!({
                 "name": l.name, "about": l.about, "address": l.address, "here": l.here,
@@ -448,7 +448,7 @@ pub unsafe extern "C" fn rm_join(address: *const c_char) -> *mut c_char {
     }))
 }
 
-/// Adds a library from its `retifs:` link as a layer: `{"ns"}` or `{"error"}`.
+/// Adds a library from its `vork:` link as a layer: `{"ns"}` or `{"error"}`.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn rm_add_layer(link: *const c_char, name: *const c_char) -> *mut c_char {
     let (link, name) = unsafe { (arg(link), arg(name)) };
@@ -477,7 +477,7 @@ pub extern "C" fn rm_change_counts() -> *mut c_char {
 
 /// Waits until a library loaded changes, for at most `timeout_ms`:
 /// `{"changed", "known"}`, "known" (`{ns: count}`) what to pass next time
-/// (`{}` the first). retifsd says the moment one does, so the app reloads
+/// (`{}` the first). vorkd says the moment one does, so the app reloads
 /// at once; called on a thread of its own, it has a Map of its own.
 ///
 /// # Safety

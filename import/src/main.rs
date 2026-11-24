@@ -1,11 +1,11 @@
 //! Builds a map library (ADR-0028): a directory of tiles (`<z>/<x>/<y>.pbf`,
-//! as tilemaker writes them) into retifs records, one per tile, plus the
+//! as tilemaker writes them) into vØrk storage records, one per tile, plus the
 //! tileset record that describes them. Publish the library afterwards as a
-//! channel (`retifs channel publish-ns`) so others can follow it.
+//! channel (`vork-storage channel publish-ns`) so others can follow it.
 //!
-//!     retifs-map-import tiles DIR --ns NS --name NAME [--style FILE]
+//!     vork-map-import tiles DIR --ns NS --name NAME [--style FILE]
 //!         [--source TEXT] [--source-date DATE] [--overlay] [--replace]
-//!     retifs-map-import places FILE.jsonl --ns NS [--type TYPE] [--index KEYS] [--replace]
+//!     vork-map-import places FILE.jsonl --ns NS [--type TYPE] [--index KEYS] [--replace]
 //!
 //! `places` takes one record per line as a JSON object (osm-places.py and
 //! osm-addresses.py write them): strings, numbers, booleans and lists become
@@ -16,24 +16,24 @@
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-use libretifs::{AttrValue, Client, Request, Response, TxStep};
+use libvork::{AttrValue, Client, Request, Response, TxStep};
 
-pub const TILESET_TYPE: &str = "application/x-vnd.retifs.tileset";
+pub const TILESET_TYPE: &str = "application/x-vnd.vork.tileset";
 pub const VECTOR_TILE: &str = "application/vnd.mapbox-vector-tile";
-pub const PLACE_TYPE: &str = "application/x-vnd.retifs.place";
+pub const PLACE_TYPE: &str = "application/x-vnd.vork.place";
 
 /// Records per transaction, and the most tile data in one.
 const BATCH: usize = 500;
 const BATCH_BYTES: usize = 16 << 20;
 
 fn usage() -> ! {
-    eprintln!("retifs-map-import tiles DIR --ns NS --name NAME [--style FILE] [--source TEXT] [--source-date DATE] [--overlay] [--replace]");
-    eprintln!("retifs-map-import places FILE.jsonl --ns NS [--type TYPE] [--index KEYS] [--replace]");
+    eprintln!("vork-map-import tiles DIR --ns NS --name NAME [--style FILE] [--source TEXT] [--source-date DATE] [--overlay] [--replace]");
+    eprintln!("vork-map-import places FILE.jsonl --ns NS [--type TYPE] [--index KEYS] [--replace]");
     std::process::exit(2)
 }
 
 fn fail(e: impl std::fmt::Display) -> ! {
-    eprintln!("retifs-map-import: {e}");
+    eprintln!("vork-map-import: {e}");
     std::process::exit(1)
 }
 
@@ -162,10 +162,10 @@ async fn places(c: &mut Client, o: &Opts) {
     }
     if let Some(keys) = &o.index {
         // One settings record: the keys searched for, replacing any before.
-        let old = query(c, &o.ns, "type=retifs.index").await;
+        let old = query(c, &o.ns, "type=vork.index").await;
         let mut steps: Vec<TxStep> = old.into_iter().map(|id| TxStep::Delete { id }).collect();
         let keys = AttrValue::List(keys.split(',').map(|k| s(k.trim())).collect());
-        steps.push(TxStep::Create { attrs: vec![("type".into(), s("retifs.index")), ("keys".into(), keys)], data: None });
+        steps.push(TxStep::Create { attrs: vec![("type".into(), s("vork.index")), ("keys".into(), keys)], data: None });
         call(c, Request::Transaction { ns: o.ns.clone(), steps }).await;
     }
     println!("{done} records in {} ({:.0} s)", o.ns, started.elapsed().as_secs_f64());
@@ -174,7 +174,7 @@ async fn places(c: &mut Client, o: &Opts) {
 #[tokio::main(flavor = "current_thread")]
 async fn main() {
     let o = opts();
-    let mut c = Client::connect(&libretifs::default_store_dir()).await.unwrap_or_else(|e| fail(e));
+    let mut c = Client::connect(&libvork::default_store_dir()).await.unwrap_or_else(|e| fail(e));
     if o.places {
         places(&mut c, &o).await;
         return;

@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "retifs-map"
+rootProject.name = "vork-map"
 include(":app")

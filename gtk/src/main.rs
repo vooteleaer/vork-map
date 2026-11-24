@@ -1,4 +1,4 @@
-//! retifs Map for Linux: GTK 4 / libadwaita with libshumate's map over the
+//! vØrk Map for Linux: GTK 4 / libadwaita with libshumate's map over the
 //! shared core. Every record with a place (ADR-0027): photos where they were
 //! taken, contacts where they live, events where they happen, anything else
 //! that says where it is. Contacts and events with an address but no
@@ -18,11 +18,11 @@ use std::sync::Arc;
 
 use adw::prelude::*;
 use gtk::{gdk, gio, glib};
-use retifs_map_core::{Found, Kind, Map, Place, Tileset, Unplaced};
+use vork_map_core::{Found, Kind, Map, Place, Tileset, Unplaced};
 use shumate::prelude::*;
 
 fn main() -> glib::ExitCode {
-    let app = adw::Application::builder().application_id("org.retifs.Map").build();
+    let app = adw::Application::builder().application_id("org.vork.Map").build();
     app.connect_activate(build);
     app.run()
 }
@@ -80,7 +80,7 @@ struct App {
     /// "Reading libraries…" while they're read.
     reading: gtk::ProgressBar,
     /// Each library's view (records, peers, kept here), for its row.
-    infos: RefCell<HashMap<String, libretifs::NsView>>,
+    infos: RefCell<HashMap<String, libvork::NsView>>,
     fitted: Cell<bool>,
     zoom: Cell<i32>,
     window: adw::ApplicationWindow,
@@ -171,7 +171,7 @@ fn build(gapp: &adw::Application) {
     side_view.set_content(Some(&side_box));
     let side_page = adw::NavigationPage::builder().title("Map").child(&side_view).build();
 
-    // The map: tiles only from map libraries in retifs (ADR-0028), never from the internet.
+    // The map: tiles only from map libraries in vØrk storage (ADR-0028), never from the internet.
     let smap = shumate::SimpleMap::new();
     smap.set_vexpand(true);
     smap.set_hexpand(true);
@@ -298,7 +298,7 @@ fn build(gapp: &adw::Application) {
         let me2 = me.clone();
         search.connect_search_changed(move |e| {
             let text = e.text().to_string();
-            if retifs_map_core::fold(&text).concat().chars().count() >= 3 {
+            if vork_map_core::fold(&text).concat().chars().count() >= 3 {
                 find(&me2, text, false);
             }
         });
@@ -377,7 +377,7 @@ fn build(gapp: &adw::Application) {
     window.present();
 }
 
-/// Reloads when a library shown changes: retifsd says so the moment it
+/// Reloads when a library shown changes: vorkd says so the moment it
 /// does (`Map::wait_change`), waited for on a `Map` of its own so nothing
 /// else is held up meanwhile.
 fn watch_changes(me: &Rc<App>, watcher: Arc<Map>, mut known: HashMap<String, u64>) {
@@ -436,7 +436,7 @@ fn reload(me: &Rc<App>) {
         let maps = m.tilesets(&libs);
         let joined = m.joined(&libs);
         let addressed = m.address_libraries(&libs);
-        let infos: HashMap<String, libretifs::NsView> = libs.iter().filter_map(|n| m.info(n).ok().map(|v| (n.clone(), v))).collect();
+        let infos: HashMap<String, libvork::NsView> = libs.iter().filter_map(|n| m.info(n).ok().map(|v| (n.clone(), v))).collect();
         (libs, r, counts, maps, joined, lazy, addressed, infos)
     }, move |(libs, r, counts, maps, joined, lazy, addressed, infos)| {
         me2.reading.set_visible(false);
@@ -459,7 +459,7 @@ fn reload(me: &Rc<App>) {
                 *me2.unplaced.borrow_mut() = unplaced;
                 me2.status.set_text("");
             }
-            Err(e) => me2.status.set_text(&format!("retifsd isn't answering: {e}")),
+            Err(e) => me2.status.set_text(&format!("vorkd isn't answering: {e}")),
         }
         sidebar(&me2);
         draw(&me2);
@@ -584,8 +584,8 @@ fn groups(places: Vec<Place>, z: f64) -> Vec<Group> {
 fn draw(me: &Rc<App>) {
     let places = visible(me);
     if !me.fitted.get() {
-        // RETIFS_MAP_VIEW=lat,lon,zoom: where to open instead (demos).
-        let view: Option<Vec<f64>> = std::env::var("RETIFS_MAP_VIEW").ok().map(|v| v.split(',').filter_map(|n| n.trim().parse().ok()).collect());
+        // VORK_MAP_VIEW=lat,lon,zoom: where to open instead (demos).
+        let view: Option<Vec<f64>> = std::env::var("VORK_MAP_VIEW").ok().map(|v| v.split(',').filter_map(|n| n.trim().parse().ok()).collect());
         // Around the user's own things: the map's places (a country's cafés)
         // and libraries of thousands would show the whole country.
         let mut per_lib: HashMap<&str, usize> = HashMap::new();
@@ -649,9 +649,9 @@ fn draw(me: &Rc<App>) {
         me.layer.add_marker(&marker(me, g));
     }
     load_thumbs(me, &groups);
-    // RETIFS_MAP_OPEN=<name>: that place's bubble, once it's on the map (demos).
+    // VORK_MAP_OPEN=<name>: that place's bubble, once it's on the map (demos).
     if !me.demo_opened.get() {
-        if let Some(want) = std::env::var("RETIFS_MAP_OPEN").ok().filter(|w| !w.is_empty()) {
+        if let Some(want) = std::env::var("VORK_MAP_OPEN").ok().filter(|w| !w.is_empty()) {
             if let Some(p) = visible(me).into_iter().find(|p| p.title.contains(&want)) {
                 me.demo_opened.set(true);
                 let me2 = me.clone();
@@ -886,7 +886,7 @@ fn pin(me: &Rc<App>, lat: f64, lon: f64) {
     me.pin_layer.add_marker(&m);
 }
 
-/// Searches the address libraries joined here (ADR-0027): retifs only, no
+/// Searches the address libraries joined here (ADR-0027): vØrk storage only, no
 /// internet service. `asked`: Enter was pressed, so "nothing found" is said.
 fn find(me: &Rc<App>, text: String, asked: bool) {
     let n = me.searches.get() + 1;
@@ -996,7 +996,7 @@ fn save_dialog(me: &Rc<App>, name: &str, address: &str, lat: f64, lon: f64) {
             return;
         }
         let name = name_row.text().to_string();
-        let ns = libs.get(lib_row.selected() as usize).cloned().unwrap_or_else(|| retifs_map_core::ME.into());
+        let ns = libs.get(lib_row.selected() as usize).cloned().unwrap_or_else(|| vork_map_core::ME.into());
         let (me3, address) = (me2.clone(), address.clone());
         bg(&me2.core, move |m| m.save_place(&ns, &name, lat, lon, &address), move |r| {
             match r {
@@ -1235,7 +1235,7 @@ fn light_buttons(w: &gtk::Widget) {
     }
 }
 
-/// Draws the map from a tileset in retifs, or a blank one ("").
+/// Draws the map from a tileset in vØrk storage, or a blank one ("").
 fn set_base(me: &Rc<App>, id: &str) {
     *me.base.borrow_mut() = Some(id.to_string());
     if !shumate::VectorRenderer::is_supported() {
@@ -1252,7 +1252,7 @@ fn set_base(me: &Rc<App>, id: &str) {
     };
     let me2 = me.clone();
     bg(&me.core, move |m| m.style(&t).map(|s| (t, s)), move |r| match r {
-        Ok((t, style)) => match shumate::VectorRenderer::new(&format!("retifs-{}", t.id), &style) {
+        Ok((t, style)) => match shumate::VectorRenderer::new(&format!("vork-{}", t.id), &style) {
             Ok(renderer) => {
                 renderer.set_name(&t.name);
                 renderer.set_license(&t.attribution);
@@ -1266,9 +1266,9 @@ fn set_base(me: &Rc<App>, id: &str) {
     });
 }
 
-/// Adds a layer: joins a library from its `retifs:` link.
+/// Adds a layer: joins a library from its `vork:` link.
 fn add_layer_dialog(me: &Rc<App>) {
-    let link_row = adw::EntryRow::builder().title("Link (retifs:…)").build();
+    let link_row = adw::EntryRow::builder().title("Link (vork:…)").build();
     let name_row = adw::EntryRow::builder().title("Name here (optional)").build();
     let group = adw::PreferencesGroup::new();
     group.add(&link_row);
@@ -1284,7 +1284,7 @@ fn add_layer_dialog(me: &Rc<App>) {
     d.set_response_enabled("add", false);
     {
         let d2 = d.clone();
-        link_row.connect_changed(move |e| d2.set_response_enabled("add", e.text().trim().starts_with("retifs:")));
+        link_row.connect_changed(move |e| d2.set_response_enabled("add", e.text().trim().starts_with("vork:")));
     }
     let me2 = me.clone();
     d.connect_response(None, move |_, r| {
@@ -1316,14 +1316,14 @@ fn square(bytes: &[u8]) -> Option<gdk::Texture> {
     Some(gdk::Texture::for_pixbuf(&small))
 }
 
-/// RETIFS_MAP_SEARCH=<text>: typed into the search field (demos). The
+/// VORK_MAP_SEARCH=<text>: typed into the search field (demos). The
 /// results, which a window snapshot leaves out, go to `<snapshot>-search.png`;
-/// with RETIFS_MAP_PICK set, the first is then picked.
+/// with VORK_MAP_PICK set, the first is then picked.
 fn demo_search(me: &Rc<App>) {
-    let Ok(text) = std::env::var("RETIFS_MAP_SEARCH") else { return };
+    let Ok(text) = std::env::var("VORK_MAP_SEARCH") else { return };
     let me2 = me.clone();
     glib::timeout_add_local_once(std::time::Duration::from_secs(4), move || me2.search.set_text(&text));
-    let path = std::env::var("RETIFS_MAP_SNAPSHOT").ok().map(|p| p.replace(".png", "-search.png"));
+    let path = std::env::var("VORK_MAP_SNAPSHOT").ok().map(|p| p.replace(".png", "-search.png"));
     let (me2, seen) = (me.clone(), Cell::new(0));
     glib::timeout_add_seconds_local(2, move || {
         if !me2.results_pop.is_visible() {
@@ -1338,7 +1338,7 @@ fn demo_search(me: &Rc<App>) {
             }
         }
         seen.set(seen.get() + 1);
-        if seen.get() == 2 && std::env::var_os("RETIFS_MAP_PICK").is_some() {
+        if seen.get() == 2 && std::env::var_os("VORK_MAP_PICK").is_some() {
             if let Some(f) = me2.found.borrow().first().cloned() {
                 picked(&me2, &f);
             }
@@ -1348,9 +1348,9 @@ fn demo_search(me: &Rc<App>) {
     });
 }
 
-/// RETIFS_MAP_SNAPSHOT=<file.png>: the window drawn to a file every 2 s.
+/// VORK_MAP_SNAPSHOT=<file.png>: the window drawn to a file every 2 s.
 fn snapshot_on_request(window: &adw::ApplicationWindow) {
-    let Ok(path) = std::env::var("RETIFS_MAP_SNAPSHOT") else { return };
+    let Ok(path) = std::env::var("VORK_MAP_SNAPSHOT") else { return };
     let window = window.clone();
     glib::timeout_add_seconds_local(2, move || {
         let paintable = gtk::WidgetPaintable::new(Some(&window));
