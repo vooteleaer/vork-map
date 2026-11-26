@@ -11,7 +11,9 @@
 //! osm-addresses.py write them): strings, numbers, booleans and lists become
 //! attributes. `--type`: the records' type, those replaced (default places);
 //! `--index`: the keys a search node may answer for (ADR-0019), as the
-//! library's index settings.
+//! library's index settings. The default is `cell,type,find` for places and
+//! `type,find` for addresses (a map finds a library's places only through
+//! its index); `--index none` writes none.
 
 use std::path::{Path, PathBuf};
 use std::time::Instant;
@@ -21,6 +23,7 @@ use libvork::{AttrValue, Client, Request, Response, TxStep};
 pub const TILESET_TYPE: &str = "application/x-vnd.vork.tileset";
 pub const VECTOR_TILE: &str = "application/vnd.mapbox-vector-tile";
 pub const PLACE_TYPE: &str = "application/x-vnd.vork.place";
+pub const ADDRESS_TYPE: &str = "application/x-vnd.vork.address";
 
 /// Records per transaction, and the most tile data in one.
 const BATCH: usize = 500;
@@ -78,6 +81,13 @@ fn opts() -> Opts {
     if o.ns.is_empty() || (o.name.is_empty() && !o.places) {
         usage();
     }
+    o.index = match o.index.take().as_deref() {
+        Some("none") => None,
+        Some(k) => Some(k.to_string()),
+        None if o.kind == PLACE_TYPE => Some("cell,type,find".into()),
+        None if o.kind == ADDRESS_TYPE => Some("type,find".into()),
+        None => None,
+    };
     o
 }
 

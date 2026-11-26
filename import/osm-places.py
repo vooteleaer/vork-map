@@ -8,7 +8,7 @@ shows it, by how much it matters (as OpenStreetMap's own map does).
 
     osmium tags-filter in.osm.pbf nwr/amenity nwr/shop ... -o poi.osm.pbf
     osmium export poi.osm.pbf -f geojsonseq -a type,id | osm-places.py > places.jsonl
-    vork-map-import places places.jsonl --ns NS --index cell,type,find
+    vork-map-import places places.jsonl --ns NS
 """
 import json
 import math

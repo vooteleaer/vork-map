@@ -24,7 +24,7 @@ A map on [vØrk storage](https://github.com/vooteleaer/vork): every record that 
 vork-map-import tiles DIR --ns eesti-kaart --name "Eesti" --style styles/osm-light.json
 # places and addresses from an OpenStreetMap extract
 osmium export poi.osm.pbf -f geojsonseq -a type,id | import/osm-places.py > places.jsonl
-vork-map-import places places.jsonl --ns eesti-kohad --index cell,type,find
+vork-map-import places places.jsonl --ns eesti-kohad
 ```
 
 Announce the library (`vork-storage library announce NS`) and every vØrk storage node that hears it can follow it.
