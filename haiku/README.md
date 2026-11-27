@@ -26,7 +26,7 @@ The map with the Haiku API, over the shared core (`../core`) as a C library
 
     haiku/build.sh && haiku/package.sh
 
-with vork next to vork-map. The result is `haiku/build/Map` and the
+with vork-storage next to vork-map. The result is `haiku/build/Map` and the
 `vork_map` package.
 
 ## Later

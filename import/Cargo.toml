@@ -11,6 +11,6 @@ name = "vork-map-import"
 path = "src/main.rs"
 
 [dependencies]
-libvork = { path = "../../vork/crates/libvork" }
+libvork = { path = "../../vork-storage/crates/libvork" }
 tokio = { version = "1", features = ["rt", "macros"] }
 serde_json = "1"

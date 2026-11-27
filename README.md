@@ -1,8 +1,8 @@
 # vØrk Map
 
-A map on [vØrk storage](https://github.com/vooteleaer/vork): every record that says where it is (`geo`, or a labelled `geo:<label>` such as a contact's home, ADR-0027), whatever it is: photos, contacts, events, saved places. The map owns none of them; it shows them, and lets you place a contact or an event whose address has no coordinates yet.
+A map on [vØrk storage](https://github.com/vooteleaer/vork-storage): every record that says where it is (`geo`, or a labelled `geo:<label>` such as a contact's home, ADR-0027), whatever it is: photos, contacts, events, saved places. The map owns none of them; it shows them, and lets you place a contact or an event whose address has no coordinates yet.
 
-> A demo app of [vØrk storage](https://github.com/vooteleaer/vork), part of its test release. To try it, start with [getting started](https://github.com/vooteleaer/vork/blob/main/docs/storage/getting-started.md). The ADRs named here are vØrk storage's, in [docs/storage/adr](https://github.com/vooteleaer/vork/tree/main/docs/storage/adr).
+> A demo app of [vØrk storage](https://github.com/vooteleaer/vork-storage), part of its test release. To try it, start with [getting started](https://github.com/vooteleaer/vork-storage/blob/main/docs/getting-started.md). The ADRs named here are vØrk storage's, in [docs/adr](https://github.com/vooteleaer/vork-storage/tree/main/docs/adr).
 
 - **No internet services.** The map itself is a vØrk storage library too (ADR-0028): vector tiles as records, followed like any library and kept or fetched as needed, so it works offline and over vØrk alone. Addresses and places to search come from libraries as well (built from OpenStreetMap with `import/`).
 - **Libraries, not layers:** the sidebar lists your libraries (with the public ones heard announced above them); each is shown or not, with how many places it has.

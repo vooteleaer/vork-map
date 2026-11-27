@@ -12,7 +12,7 @@ path = "src/main.rs"
 
 [dependencies]
 vork-map-core = { path = "../core" }
-libvork = { path = "../../vork/crates/libvork" }
+libvork = { path = "../../vork-storage/crates/libvork" }
 
 [target.'cfg(windows)'.dependencies]
 # The place icons (SVG, white) drawn for the markers, as the Haiku app does.
