@@ -4,7 +4,7 @@ A map on [vØrk storage](https://github.com/vooteleaer/vork-storage): every reco
 
 > A demo app of [vØrk storage](https://github.com/vooteleaer/vork-storage), part of its test release. To try it, start with [getting started](https://github.com/vooteleaer/vork-storage/blob/main/docs/getting-started.md). The ADRs named here are vØrk storage's, in [docs/adr](https://github.com/vooteleaer/vork-storage/tree/main/docs/adr).
 >
-> **Get it** from the [releases](https://github.com/vooteleaer/vork-map/releases): Android (`.apk`), Windows (`.exe`) and Haiku (`.hpkg`), beside vØrk and [vØrk storage](https://github.com/vooteleaer/vork-storage/releases).
+> **Get it** from the [releases](https://github.com/vooteleaer/vork-map/releases): Android (`.apk`), Windows (`.exe`), Debian and Ubuntu (`.deb`, Debian 13 / Ubuntu 24.04 and newer) and Haiku (`.hpkg`), beside vØrk and [vØrk storage](https://github.com/vooteleaer/vork-storage/releases).
 
 - **No internet services.** The map itself is a vØrk storage library too (ADR-0028): vector tiles as records, followed like any library and kept or fetched as needed, so it works offline and over vØrk alone. Addresses and places to search come from libraries as well (built from OpenStreetMap with `import/`).
 - **Libraries, not layers:** the sidebar lists your libraries (with the public ones heard announced above them); each is shown or not, with how many places it has.
