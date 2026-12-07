@@ -561,10 +561,13 @@ impl Map {
     }
 
     fn query(&self, c: &mut Client, ns: &str, term: String) -> Vec<RecordView> {
-        match self.call(c, Request::Query { ns: ns.into(), terms: vec![term], at: None }) {
-            Ok(Response::Records { records }) => records,
-            _ => Vec::new(),
-        }
+        self.cached(c, ns, vec![term]).unwrap_or_default()
+    }
+
+    /// A query's answer through the program's cache: what changed since it
+    /// was last asked, not every record again.
+    fn cached(&self, c: &mut Client, ns: &str, terms: Vec<String>) -> Result<Vec<RecordView>, String> {
+        self.rt.block_on(libvork::shared_query_cache().lock().unwrap().query(c, ns, &terms)).map_err(|e| e.to_string())
     }
 
     pub fn libraries(&self) -> Result<Vec<String>, String> {
