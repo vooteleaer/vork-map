@@ -11,6 +11,7 @@ name = "vork_map_android"
 crate-type = ["cdylib"]
 
 [dependencies]
+libvork = { path = "../../../vork-storage/crates/libvork" }
 # The same calls as the Haiku app: libraries, places, tiles as draw lists, icons, search.
 vork-map-capi = { path = "../../haiku/capi" }
 vork-map-core = { path = "../../core" }

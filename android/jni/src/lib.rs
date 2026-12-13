@@ -231,3 +231,12 @@ pub extern "system" fn Java_org_vork_map_Core_crashReport<'l>(mut env: JNIEnv<'l
 fn text(env: &mut JNIEnv, s: &JString) -> String {
     env.get_string(s).map(Into::into).unwrap_or_default()
 }
+
+/// Keeps libvork's query cache in `path` (the app's cache folder), so the
+/// next start asks vorkd only what changed since (ADR-0040).
+#[no_mangle]
+pub extern "system" fn Java_org_vork_map_Core_keepQueryCache<'l>(mut env: JNIEnv<'l>, _: JClass<'l>, path: JString<'l>) {
+    if let Ok(path) = env.get_string(&path) {
+        libvork::keep_query_cache(std::path::PathBuf::from(String::from(path)));
+    }
+}

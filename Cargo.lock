@@ -652,6 +652,7 @@ dependencies = [
  "rmp-serde",
  "serde",
  "serde_bytes",
+ "serde_json",
  "tokio",
 ]
 
@@ -1252,6 +1253,7 @@ name = "vork-map-jni"
 version = "0.10.0"
 dependencies = [
  "jni",
+ "libvork",
  "vork-map-capi",
  "vork-map-core",
 ]

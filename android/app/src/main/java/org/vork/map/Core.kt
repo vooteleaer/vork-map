@@ -15,6 +15,8 @@ object Core {
 
     /** `storage`: the class whose static `connect()` gives connections. */
     external fun init(storage: Class<*>)
+    /** Keeps the query cache in [path] across starts (ADR-0040). */
+    external fun keepQueryCache(path: String)
     /** `{"libraries", "lazy"}` or `{"error"}`; forgets what was read before. */
     external fun libraries(): String
     /** One library: `{"ns", "tilesets", "places", "unplaced", "by_cell", "records", "peers", "writable", "address"}`. */
